@@ -1,4 +1,4 @@
-# Run from .work. No flash erase/program operations. Leave both cores under
+# Run from the local cache. No flash erase/program operations. Leave both cores under
 # debugger control until the installed firmware has set up its UART.
 gdb_port disabled
 telnet_port disabled

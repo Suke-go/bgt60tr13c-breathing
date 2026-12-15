@@ -40,7 +40,7 @@ def draw(axes, m, title):
         ax.text(0.5, 0.5, "Aim the sensor at your chest from 40-70 cm away.\nKeep still for 30 seconds.",
                 transform=ax.transAxes, ha="center", va="center", color="#324f79")
 
-def record(stream, output, *, demo, seconds, plot):
+def record(stream, output, *, demo, seconds, plot, update=None, stop=None):
     m = Monitor()
     if plot:
         import matplotlib.pyplot as plt
@@ -64,6 +64,8 @@ def record(stream, output, *, demo, seconds, plot):
         stamps.writerow(["seq", "ticks", "rx_ms", "crc_errors"])
         try:
             for f in stream:
+                if stop is not None and stop.is_set():
+                    break
                 if plot:
                     fig.canvas.flush_events()
                     if not plt.fignum_exists(fig.number):
@@ -95,6 +97,8 @@ def record(stream, output, *, demo, seconds, plot):
                 for file in (out, raw, times):
                     file.flush()
                 print(msg, flush=True)
+                if update is not None:
+                    update(elapsed, state, result, total, m.lost, bad)
                 if plot:
                     draw(axes, m, msg)
                     fig.canvas.draw_idle()
@@ -105,6 +109,7 @@ def record(stream, output, *, demo, seconds, plot):
             if plot and total and plt.fignum_exists(fig.number):
                 fig.savefig(output / "signal.png", dpi=120)
                 plt.close(fig)
+    return total, m.lost, bad
 
 
 def main():

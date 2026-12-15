@@ -1,9 +1,9 @@
 """Serial and synthetic CSK1 frame sources. No GUI dependencies."""
 import binascii
-import os
 import re
 import struct
 import subprocess
+import sys
 import time
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
@@ -16,6 +16,7 @@ import serial
 from serial.tools.list_ports import comports
 
 from .core import FS, MAGIC, MM_PER_RAD, SIZE, Parser, decode
+from . import tools as runtime
 
 
 @dataclass(frozen=True)
@@ -30,18 +31,18 @@ class Frame:
 
 def devices():
     """Return KitProg3 ports. VID/PID alone cannot identify the attached wing."""
-    return [p for p in comports() if (p.vid, p.pid) == (0x04b4, 0xf155)]
+    return [p for p in comports() if p.vid == 0x04b4 and p.pid is not None and
+            (p.pid & 0xffff) == 0xf155 and not p.device.startswith("/dev/tty.")]
 
 
 def _load(probe, tools):
-    work = Path(tools or os.environ.get("CSK_WORK", Path(__file__).resolve().parents[1] / ".work")).resolve()
     if not probe or not re.fullmatch("[0-9A-Fa-f]{8,64}", probe):
         raise RuntimeError("Cannot identify the KitProg3 serial number.")
+    work = Path(tools).resolve() if tools else runtime.prepare()
     if not (work / "capture.bin").is_file() or not (work / "load.tcl").is_file():
         raise RuntimeError(f"Run python build.py first or set CSK_WORK. Missing tools in {work}")
-    cmd = [work / "openocd/bin/openocd.exe", "-s", "openocd/scripts", "-f", "interface/kitprog3.cfg",
-           "-c", "adapter serial " + probe, "-f", "target/infineon/cy8cxxa.cfg", "-f", "load.tcl"]
-    result = subprocess.run(cmd, cwd=work, capture_output=True, timeout=15)
+    cmd = [*runtime.command(work), "-c", "adapter serial " + probe, "-f", "load.tcl"]
+    result = subprocess.run(cmd, cwd=work, capture_output=True, timeout=15, creationflags=runtime.HIDDEN)
     if result.returncode:
         raise RuntimeError((result.stdout + result.stderr).decode(errors="replace"))
 
@@ -54,7 +55,8 @@ def open_radar(port=None, *, load=False, tools=None):
         raise RuntimeError("Select one KitProg3 with --port. Use python -m csk_radar --list.")
     device = candidates[0]
     # Claim the UART before any reset. An existing recording must not be interrupted.
-    with serial.Serial(device.device, 115200, timeout=0.15, write_timeout=0.5) as uart:
+    options = {"exclusive": True} if sys.platform == "darwin" else {}
+    with serial.Serial(device.device, 115200, timeout=0.15, write_timeout=0.5, **options) as uart:
         if load:
             _load(device.serial_number, tools)
         uart.reset_input_buffer()

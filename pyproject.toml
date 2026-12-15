@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bgt60tr13c-breathing"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local breathing motion recorder for the BGT60TR13C Connected Sensor Kit"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -14,8 +14,12 @@ dependencies = ["numpy>=1.26,<3", "pyserial>=3.5,<4"]
 app = ["matplotlib>=3.8,<4", "scipy>=1.11,<2"]
 
 [project.scripts]
+csk-desktop = "csk_radar.desktop:main"
 csk-monitor = "csk_radar.app:main"
 csk-export = "csk_radar.export:main"
 
 [tool.setuptools]
 packages = ["csk_radar"]
+
+[tool.setuptools.package-data]
+csk_radar = ["data/*.img", "data/*.tcl"]

@@ -2,3 +2,4 @@
 *.cmd text eol=crlf
 *.py text eol=lf
 *.tcl text eol=lf
+*.img binary

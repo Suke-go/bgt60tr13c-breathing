@@ -1,8 +1,9 @@
 // KIT_CSK_BGT60TR13C, CY8C624AFNI-S2D43. Runs only from SRAM after the
 // installed application has initialized the clocks and KitProg3 UART.
 #include <stdint.h>
-#define XENSIV_BGT60TRXX_CONF_IMPL
-#include "BGT60TR13C_RegisterList.h"
+// The host appends the 38 configuration words at offset 0x1000, after
+// downloading and verifying the vendor's register profile on this machine.
+#define register_list ((const volatile uint32_t *)0x080e1000u)
 
 #define REG(a) (*(volatile uint32_t *)(a))
 #define GPIO(p, ofs) REG(0x40310000u + (p)*128 + (ofs))
@@ -74,7 +75,7 @@ static void capture(void) {
     unsigned chip = command(0x04000000);
     message("CSK chip=", chip);
     if (chip != 0x303) return;
-    for (unsigned i = 0; i < XENSIV_BGT60TRXX_CONF_NUM_REGS; i++) {
+    for (unsigned i = 0; i < 38; i++) {
         unsigned v = register_list[i];
         // CSU1_2: RX1 HP gain 18 dB, VGA 10 dB, 20 kHz high-pass for a nearby chest.
         if (v >> 24 == 0x25) v = (v & ~0x1fu) | (1u << 20) | (2u << 2);
