@@ -1,0 +1,16 @@
+.work/
+.venv*/
+__pycache__/
+*.py[cod]
+recordings/
+*.bin
+*.elf
+*.zip
+*.csv
+*.jsonl
+*.png
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.env*
